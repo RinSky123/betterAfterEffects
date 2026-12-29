@@ -1687,6 +1687,45 @@
       });
       return child;
     },
+    execFile: function (file, args, options, callback) {
+      if (typeof args === "function") {
+        callback = args;
+        args = [];
+        options = {};
+      } else if (typeof options === "function") {
+        callback = options;
+        options = {};
+      }
+      if (!Array.isArray(args)) args = [];
+      options = options || {};
+      var child = started([String(file)].concat(args.map(String)));
+      var out = "";
+      var err = "";
+      var timer = null;
+      if (options.timeout > 0) {
+        timer = setTimeout(function () {
+          try {
+            child.kill();
+          } catch (_) {}
+        }, options.timeout);
+      }
+      child.stdout.on("data", function (data) {
+        out += data;
+      });
+      child.stderr.on("data", function (data) {
+        err += data;
+      });
+      child.on("close", function (code) {
+        if (timer !== null) clearTimeout(timer);
+        var error = null;
+        if (code) {
+          error = commandError(file + " " + args.join(" "), code, err);
+          error.cmd = file + " " + args.join(" ");
+        }
+        if (callback) callback(error, out, err);
+      });
+      return child;
+    },
     execSync: function (command, options) {
       var result = host("process/run", { command: String(command) });
       if (result.err !== 0) {

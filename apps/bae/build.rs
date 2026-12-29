@@ -26,7 +26,7 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=UserNotifications");
         println!("cargo:rustc-link-lib=framework=UniformTypeIdentifiers");
     }
-    if target_os == "windows" && target_env == "msvc" {
+    if target_os == "windows" && matches!(target_env.as_str(), "msvc" | "gnu") {
         let mut resources = fs::read(&res)
             .unwrap_or_else(|error| panic!("{}: {error}; run `cargo xtask icons`", res.display()));
         let output = PathBuf::from(env::var_os("OUT_DIR").expect("set by cargo")).join("bae.res");
@@ -41,6 +41,22 @@ fn main() {
         });
         append_version(&mut resources, major, minor, patch);
         fs::write(&output, resources).expect("write application resources");
+        // MinGW's linker expects a COFF object rather than a raw .res file.
+        let output = if target_env == "gnu" {
+            println!("cargo:rerun-if-env-changed=WINDRES");
+            let object = output.with_extension("o");
+            let status = Command::new(env::var_os("WINDRES").unwrap_or_else(|| "windres".into()))
+                .args(["-J", "res", "-O", "coff", "-i"])
+                .arg(&output)
+                .arg("-o")
+                .arg(&object)
+                .status()
+                .expect("run MinGW windres");
+            assert!(status.success(), "windres failed: {status}");
+            object
+        } else {
+            output
+        };
         println!("cargo:rustc-link-arg-bins={}", output.display());
     }
 }

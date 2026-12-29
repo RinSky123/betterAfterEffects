@@ -288,7 +288,16 @@
       return extensionsMatching(ids);
     },
     getSystemPath: function (type) {
-      return BAE.systemPaths[type] || "";
+      var value = BAE.systemPaths[type] || "";
+      // Adobe panels pass this to ExtendScript File and Node fs: keep a native path.
+      try {
+        if (/^file:/i.test(value)) {
+          var path = decodeURIComponent(new URL(value).pathname);
+          if (/^\/[A-Za-z]:\//.test(path)) path = path.slice(1);
+          value = path;
+        }
+      } catch (error) {}
+      return value;
     },
     getCurrentApiVersion: function () {
       return BAE.apiVersion;

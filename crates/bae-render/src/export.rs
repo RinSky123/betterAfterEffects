@@ -2451,6 +2451,11 @@ fn render_frame(
     index: usize,
     cancel: Option<&Arc<AtomicBool>>,
 ) -> Result<RenderedFrame, RenderError> {
+    let ahead = if repeated_waiting_effect(comp, renderer.effects_mut()) {
+        0
+    } else {
+        MAX_AHEAD
+    };
     let mut frames = Ahead {
         inner: crate::eval::EvaluatorFrames {
             stage: job.stage,
@@ -2458,7 +2463,7 @@ fn render_frame(
         },
         next: job.times[index + 1..]
             .iter()
-            .take(MAX_AHEAD)
+            .take(ahead)
             .map(|(_, t)| *t)
             .collect(),
     };
@@ -2561,6 +2566,33 @@ fn until_complete<F>(
 
 /// Frames effects may render ahead of the one being rendered.
 const MAX_AHEAD: usize = 8;
+
+// Additional runners are shared per effect implementation, not per instance.
+// A repeated waiting effect can contend with itself, especially when its next
+// input is another instance's output. Keep these exports ordered and bounded.
+fn repeated_waiting_effect(comp: &RenderComp, effects: &crate::effect::EffectLibrary) -> bool {
+    fn visit<'a>(
+        comp: &'a RenderComp,
+        effects: &crate::effect::EffectLibrary,
+        seen: &mut rustc_hash::FxHashSet<&'a str>,
+    ) -> bool {
+        comp.layers.iter().any(|layer| {
+            layer
+                .effects
+                .iter()
+                .filter(|effect| effect.enabled)
+                .any(|effect| {
+                    let name = bae_model::effect::registered_name(&effect.effect);
+                    effects.get(name).is_some_and(|e| e.may_wait()) && !seen.insert(name)
+                })
+                || match &layer.content {
+                    crate::LayerContent::Comp(inner) => visit(inner, effects, seen),
+                    _ => false,
+                }
+        })
+    }
+    visit(comp, effects, &mut Default::default())
+}
 
 /// The export's other frames: the evaluator's, and the times it renders
 /// next ([`crate::graph::CompFrames::next_times`]).
