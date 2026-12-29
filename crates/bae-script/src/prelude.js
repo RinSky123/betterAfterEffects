@@ -1899,6 +1899,8 @@
     ["ADBE Text Scale 3D", "animator:scale", "scale", "Scale"],
     ["ADBE Text Skew", "animator:skew", "skew", "Skew"],
     ["ADBE Text Skew Axis", "animator:skew_axis", "skew", "Skew Axis"],
+    ["ADBE Text Rotation X", "animator:rotation_x", "rotation", "X Rotation"],
+    ["ADBE Text Rotation Y", "animator:rotation_y", "rotation", "Y Rotation"],
     ["ADBE Text Rotation", "animator:rotation", "rotation", "Rotation"],
     ["ADBE Text Opacity", "animator:opacity", "opacity", "Opacity"],
     ["ADBE Text Fill Color", "animator:fill_color", "fill_rgb", "Fill Color"],
@@ -1926,7 +1928,7 @@
   };
   function animatorsGroup(layer, parent) {
     var folder = layer._p + "/animators";
-    function make(it) { return animatorGroup(folder, it, ag); }
+    function make(it) { return animatorGroup(folder, it, ag, layer); }
     var ag = listGroup("Animators", "ADBE Text Animators", parent, function () { return aeItems(folder); }, make, {
       canAddProperty: function (name) { return name === "ADBE Text Animator"; },
       addProperty: function (name) {
@@ -1936,9 +1938,9 @@
     });
     return ag;
   }
-  function animatorGroup(folder, it, parent) {
+  function animatorGroup(folder, it, parent, layer) {
     var an = group(it.name, "ADBE Text Animator", parent, function () {
-      return [selectorsGroup(it.path, an), animatorProperties(folder, it.path, an)];
+      return [selectorsGroup(it.path, an), animatorProperties(folder, it.path, an, layer)];
     }, {
       get propertyType() { return g.PropertyType.NAMED_GROUP; },
       get name() { return aeItem(folder, it.path).name; },
@@ -1952,7 +1954,10 @@
     hide(an, "_path", it.path);
     return an;
   }
-  function animatorProperties(folder, animator, parent) {
+  function animatorProperties(folder, animator, parent, layer) {
+    function available(d, name) {
+      return d[0] === name && (d[2] !== "rotation" || d[1] === "animator:rotation" || layer.threeDPerChar);
+    }
     var ap = group("Properties", "ADBE Text Animator Properties", parent, function () {
       var has = aeItem(folder, animator).attrs;
       return ANIMATOR_PROPS.filter(function (d) { return has.indexOf(d[1]) >= 0; }).map(function (d) {
@@ -1960,9 +1965,9 @@
       });
     }, {
       get propertyType() { return g.PropertyType.NAMED_GROUP; },
-      canAddProperty: function (name) { return ANIMATOR_PROPS.some(function (d) { return d[0] === name; }); },
+      canAddProperty: function (name) { return ANIMATOR_PROPS.some(function (d) { return available(d, name); }); },
       addProperty: function (name) {
-        var d = ANIMATOR_PROPS.filter(function (d) { return d[0] === name; })[0];
+        var d = ANIMATOR_PROPS.filter(function (d) { return available(d, name); })[0];
         if (!d) throw new Error("unknown text animator property " + name);
         H("invoke", { id: "text.animate", params: { animator: animator, property: d[2] } });
         return new Property(animator, d[1], d[3], d[0], ap);
@@ -2034,6 +2039,8 @@
       return props;
     }, {
       get propertyType() { return g.PropertyType.NAMED_GROUP; },
+      get name() { return aeItem(animator, it.path).name; },
+      set name(v) { rename(it.path, v); },
       get enabled() { return eyeOf(it.path); },
       set enabled(v) { setEye(it.path, v); },
       _canSetEnabled: true,
