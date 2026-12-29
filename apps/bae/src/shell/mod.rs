@@ -943,6 +943,8 @@ struct WindowView {
     /// Floating windows on: the window was covered as of the last event about
     /// it; the floating windows still ask for frames.
     hidden: bool,
+    /// On Windows the window is shown only after its first frame is presented.
+    shown: bool,
 }
 
 impl WindowView {
@@ -1194,6 +1196,7 @@ impl Shell {
             held: numpad::Held::default(),
             native: native_floating,
             hidden: false,
+            shown: cfg!(not(windows)),
         })
     }
 
@@ -3918,6 +3921,10 @@ impl Shell {
                 view.window.pre_present_notify();
                 let suboptimal = frame.is_suboptimal();
                 frame.present();
+                if !view.shown {
+                    view.shown = true;
+                    view.window.set_visible(true);
+                }
                 if let Some(session) = session {
                     session.lock().frame_presented(Instant::now());
                 }
@@ -4648,7 +4655,6 @@ impl ApplicationHandler<UserEvent> for Shell {
                 // Finish sizing the native menu bar before the first visible frame.
                 #[cfg(windows)]
                 if let Some(view) = &self.view {
-                    view.window.set_visible(true);
                     view.window.request_redraw();
                 }
                 if let Some((path, message)) = self.startup_error.take() {
@@ -4662,6 +4668,10 @@ impl ApplicationHandler<UserEvent> for Shell {
                     self.join_team();
                     let location = self.document.location().map(std::path::Path::to_owned);
                     self.offer_left_copy(location.as_deref());
+                }
+                #[cfg(windows)]
+                if self.view.as_ref().is_some_and(|v| !v.shown) {
+                    self.redraw(event_loop);
                 }
             }
             Err(error) => self.fail(event_loop, &error),
