@@ -19,7 +19,10 @@ use std::sync::Arc;
 use bae_app::{AppBuilder, AppModule};
 use bae_model::EffectDef;
 use bae_render::Effect;
-use bae_render::effect::{DEEP_GLOW_ID, FRAME_INTERPOLATOR_ID, LONG_SHADOW_ID, registry_id};
+use bae_render::effect::{
+    DEEP_GLOW_ID, FRAME_INTERPOLATOR_ID, LONG_SHADOW_ID, MAGIC_BULLET_LOOKS_ID,
+    SAPPHIRE_FILM_DAMAGE_ID, SAPPHIRE_SHARPEN_ID, registry_id,
+};
 
 use crate::catalog::EffectInfo;
 
@@ -101,6 +104,25 @@ impl AppModule for EffectsModule {
             if let Err(e) = tx.register_arc(owner.clone(), LONG_SHADOW_ID, shadow) {
                 tracing::warn!("Long Shadow is not registered: {e}");
             }
+            // What stands in for three plug-ins' effects (see `plugin_native`).
+            for (id, effect) in [
+                (
+                    SAPPHIRE_SHARPEN_ID,
+                    crate::effects::plugin_native::sapphire_sharpen(),
+                ),
+                (
+                    SAPPHIRE_FILM_DAMAGE_ID,
+                    crate::effects::plugin_native::sapphire_film_damage(),
+                ),
+                (
+                    MAGIC_BULLET_LOOKS_ID,
+                    crate::effects::plugin_native::magic_bullet_looks(),
+                ),
+            ] {
+                if let Err(e) = tx.register_arc(owner.clone(), id, effect) {
+                    tracing::warn!("{id} is not registered: {e}");
+                }
+            }
             for b in crate::builtins() {
                 if let Err(e) =
                     tx.register_arc(owner.clone(), registry_id(&b.info.match_name), b.effect())
@@ -141,8 +163,9 @@ mod tests {
         let effects = app.get_registry::<dyn Effect>().expect("effects");
         let infos = app.get_registry::<EffectInfo>().expect("infos");
         assert_eq!(defs.len(), n);
-        // (And the interpolator, and what stands in for Deep Glow and Long Shadow.)
-        assert_eq!(effects.len(), n + 3);
+        // (And the interpolator, and what stands in for Deep Glow, Long Shadow,
+        // Sapphire Sharpen and Film Damage, and Magic Bullet Looks.)
+        assert_eq!(effects.len(), n + 6);
         assert_eq!(infos.len(), n);
         let mut library = bae_render::EffectLibrary::new();
         assert!(library.sync(&effects));

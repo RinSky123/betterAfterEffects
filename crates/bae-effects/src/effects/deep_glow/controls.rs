@@ -240,6 +240,39 @@ fn holds_a_value(kind: &ParamKind) -> bool {
     )
 }
 
+/// The English name the plug-in shows in other languages' builds (it
+/// localizes its controls; the first Deep Glow's Chinese names are here).
+fn aliases(name: &str) -> &'static [&'static str] {
+    match name {
+        "半径" => &["Radius"],
+        "曝光" => &["Exposure"],
+        "阈值" => &["Threshold"],
+        "阈值平滑" => &["Threshold Smooth"],
+        "图层" => &["Mask Layer"],
+        "模式" | "ģʽ" => &["Mask Mode", "Tint Mode"],
+        "反转" => &["Mask Invert"],
+        "混合模式" => &["Blend Mode"],
+        "自动检测Gamma" => &["Auto Detect Gamma"],
+        "Gamma校正" => &["Gamma Correction"],
+        "宽高比" => &["Aspect Ratio"],
+        "启用角度" => &["Enable Angle"],
+        "视角" => &["Aspect Angle"],
+        "启用" => &["Enable Pixel Aberration", "Enable Glow Aberration"],
+        "通道" => &["Aberration Channels"],
+        "数量" => &["Pixel Offset", "Tint Strength"],
+        "颜色" => &["Color"],
+        "混合" => &["Tint Strength", "Mix"],
+        "源不透明度" => &["Source Opacity"],
+        "去黑背景" => &["Unmult"],
+        "查看" => &["View"],
+        _ => &[],
+    }
+}
+
+fn named(shown: &str, english: &str) -> bool {
+    shown == english || aliases(shown).contains(&english)
+}
+
 impl Controls {
     /// Those of the effect `plugin`; `None` when it is no such glow.
     pub fn of(plugin: &EffectDef) -> Option<Self> {
@@ -279,11 +312,13 @@ impl Controls {
                     if options.iter().any(|o| o == "View Iris"))
             };
             let views = plugin.params.iter().filter(|q| q.name == p.name).count();
-            if NO_MATTER.contains(&p.name.as_str()) || (views > 1 && for_iris(p)) {
+            if NO_MATTER.iter().any(|name| named(&p.name, name))
+                || (views > 1 && for_iris(p))
+            {
                 continue;
             }
             let known = CONTROLS.iter().find(|(control, name, kind)| {
-                *name == p.name
+                named(&p.name, name)
                     && found.iter().all(|f| f.control != *control)
                     && matches!(
                         (kind, &p.kind),
@@ -374,6 +409,14 @@ impl Controls {
                 let default = default.as_ref();
                 match (number(value), default.and_then(number)) {
                     (Some(a), Some(b)) => (a - b).abs() < 1e-6,
+                    // Empty data is how a control with none looks (`""`, no bytes):
+                    // the plug-in draws the same with it as with nothing.
+                    (None, None) => match value {
+                        Value::String(s) => s.is_empty(),
+                        Value::Bytes(b) => b.is_empty(),
+                        Value::FloatList(v) => v.is_empty(),
+                        _ => false,
+                    },
                     _ => default == Some(value),
                 }
             }

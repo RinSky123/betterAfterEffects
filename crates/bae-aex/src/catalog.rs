@@ -732,6 +732,24 @@ pub const REPLACEMENTS: &[Replacement] = &[
         by: bae_render::effect::LONG_SHADOW_ID,
         setting: "previews.laforge_by_bae",
     },
+    Replacement {
+        name: "Sapphire Sharpen",
+        is: |effect| effect.match_name == "S_Sharpen",
+        by: bae_render::effect::SAPPHIRE_SHARPEN_ID,
+        setting: "previews.sapphire_sharpen_by_bae",
+    },
+    Replacement {
+        name: "Sapphire Film Damage",
+        is: |effect| effect.match_name == "S_FilmDamage",
+        by: bae_render::effect::SAPPHIRE_FILM_DAMAGE_ID,
+        setting: "previews.sapphire_film_damage_by_bae",
+    },
+    Replacement {
+        name: "Magic Bullet Looks",
+        is: |effect| effect.match_name == "MB LookSuite3",
+        by: bae_render::effect::MAGIC_BULLET_LOOKS_ID,
+        setting: "previews.magic_bullet_looks_by_bae",
+    },
 ];
 
 /// One of [`REPLACEMENTS`].
@@ -751,7 +769,8 @@ pub struct Replacement {
 /// Plugin Everything's Deep Glow 2 and Deep Glow.
 fn is_deep_glow(effect: &bae_model::EffectDef) -> bool {
     // (The first one's match name is not known here for sure; its name is.)
-    effect.match_name == "PEDG2"
+    effect.match_name == "PEDG"
+        || effect.match_name == "PEDG2"
         || (effect.category == "Plugin Everything" && effect.name.starts_with("Deep Glow"))
 }
 
@@ -808,8 +827,16 @@ pub(crate) fn drawn_by_bae(
 ) -> Option<Ours> {
     let replacement = replacement(effect).filter(|r| !off.contains(&r.setting))?;
     let ours = registries.effects.get(replacement.by)?;
+    let stand_in = ours.stand_in(effect);
+    tracing::debug!(
+        effect = %effect.match_name,
+        name = %effect.name,
+        replacement = replacement.name,
+        drawn = stand_in.is_some(),
+        "AE plug-in effect: asking BAE to draw it"
+    );
     Some(Ours {
-        effect: ours.stand_in(effect)?,
+        effect: stand_in?,
         plugin_too: false,
     })
 }

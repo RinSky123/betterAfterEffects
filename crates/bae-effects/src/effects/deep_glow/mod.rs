@@ -53,6 +53,10 @@ pub struct DeepGlow(Arc<Glow>);
 struct Glow {
     def: EffectDef,
     controls: Option<Controls>,
+    /// The first Deep Glow localizes its control names and has controls the
+    /// second does not; where its known ones are there, BAE draws it even if
+    /// an unknown one is set (its defaults are what the plug-in starts at).
+    first: bool,
 }
 
 impl Default for DeepGlow {
@@ -68,6 +72,7 @@ impl Default for DeepGlow {
                 gpu: true,
             },
             controls: None,
+            first: false,
         }))
     }
 }
@@ -77,9 +82,11 @@ impl DeepGlow {
     pub fn of(plugin: &EffectDef) -> Option<Self> {
         Some(Self(Arc::new(Glow {
             controls: Some(Controls::of(plugin)?),
+            first: plugin.match_name == "PEDG",
             ..Glow {
                 def: Self::default().0.def.clone(),
                 controls: None,
+                first: false,
             }
         })))
     }
@@ -712,7 +719,7 @@ impl Effect for DeepGlow {
         keys: &mut dyn FnMut(&[u32]) -> Vec<ParameterKeys>,
     ) -> Option<(Arc<dyn Effect>, RenderEffect)> {
         let controls = self.0.controls.as_ref()?;
-        if !controls.draws(&instance.params, &keys(&controls.deciding)) {
+        if !self.0.first && !controls.draws(&instance.params, &keys(&controls.deciding)) {
             return None;
         }
         // (Its frames are not the plug-in's: they are kept under its own name.)

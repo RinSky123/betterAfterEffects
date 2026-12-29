@@ -1753,6 +1753,14 @@ pub const DEEP_GLOW_ID: &str = "bae.effects/deep-glow";
 /// The same for LaForge's Crates Long Shadow.
 pub const LONG_SHADOW_ID: &str = "bae.effects/long-shadow";
 
+/// The same for Sapphire's Sharpen (S_Sharpen).
+pub const SAPPHIRE_SHARPEN_ID: &str = "bae.effects/sapphire-sharpen";
+/// The same for Sapphire's Film Damage (S_FilmDamage).
+pub const SAPPHIRE_FILM_DAMAGE_ID: &str = "bae.effects/sapphire-film-damage";
+/// The same for Magic Bullet's Looks (MB LookSuite3), where the look is one
+/// BAE draws (see `bae_effects::effects::plugin_native`).
+pub const MAGIC_BULLET_LOOKS_ID: &str = "bae.effects/magic-bullet-looks";
+
 /// Effect implementations by effect ID (match name).
 #[derive(Default)]
 pub struct EffectLibrary {

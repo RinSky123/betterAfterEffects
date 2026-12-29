@@ -94,7 +94,13 @@ BAE_GROUPS = {
         'Item::Info("For previews and exports. Effects that use Lens Iris, Lens Dirt, Clamp Chroma or a '
         'mask layer are still drawn by the plug-in.", ""), '
         'Item::P(b("previews.laforge_by_bae", "Draw Slow LaForge Effects with BAE\'s Algorithms (Faster)", true)), '
-        'Item::Info("For previews and exports: Crates Long Shadow. The project keeps the plug-in\'s effect.", "")])',
+        'Item::Info("For previews and exports: Crates Long Shadow. The project keeps the plug-in\'s effect.", ""), '
+        'Item::P(b("previews.sapphire_sharpen_by_bae", "Draw Sapphire Sharpen with BAE\'s Algorithm (Faster)", true)), '
+        'Item::Info("For previews and exports: S_Sharpen. The project keeps the plug-in\'s effect and parameters.", ""), '
+        'Item::P(b("previews.sapphire_film_damage_by_bae", "Draw Sapphire Film Damage with BAE\'s Algorithm (Faster)", true)), '
+        'Item::Info("For previews and exports: S_FilmDamage. The project keeps the plug-in\'s effect and parameters.", ""), '
+        'Item::P(b("previews.magic_bullet_looks_by_bae", "Draw Magic Bullet Looks with BAE\'s Algorithm (Faster)", true)), '
+        'Item::Info("For previews and exports: MB LookSuite3. Looks BAE does not know are still drawn by the plug-in.", "")])',
         {
             "Plug-ins": "插件",
             "Draw Deep Glow with BAE's Algorithm (Faster)": "Deep Glow 用 BAE 的算法（更快）",
