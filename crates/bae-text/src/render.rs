@@ -493,6 +493,51 @@ impl TextSource {
 /// Text with blurred characters (Animate Text > Blur), drawn with `vello_cpu`:
 /// the sharp characters, then the characters of each Blur value blurred over
 /// them, uploaded as one premultiplied texture covering `roi`.
+///
+/// Characters of one Blur value are drawn and blurred in one pass. A random
+/// selector gives almost every character its own value, which would mean one
+/// full-region pass per character (seconds at a large Blur); values above
+/// `BLUR_BUCKET` are therefore floored to a multiple of it. The difference is
+/// under one bucket of blur, which at those sizes the eye does not see.
+const BLUR_BUCKET: f32 = 24.0;
+
+fn blur_bucket(v: f32) -> f32 {
+    if !v.is_finite() || v <= 16.0 {
+        return v.max(0.0).round();
+    }
+    (v / BLUR_BUCKET).floor() * BLUR_BUCKET
+}
+
+/// Premultiplied RGBA8 `src` scaled to `dw × dh` with bilinear filtering.
+fn upsample(src: &[u8], sw: usize, sh: usize, dw: usize, dh: usize) -> Vec<u8> {
+    let mut dst = vec![0u8; dw * dh * 4];
+    if sw == 0 || sh == 0 || dw == 0 || dh == 0 {
+        return dst;
+    }
+    let sx = sw as f64 / dw as f64;
+    let sy = sh as f64 / dh as f64;
+    for y in 0..dh {
+        let fy = ((y as f64 + 0.5) * sy - 0.5).clamp(0.0, sh as f64 - 1.0);
+        let y0 = fy.floor() as usize;
+        let y1 = (y0 + 1).min(sh - 1);
+        let ty = (fy - y0 as f64) as f32;
+        for x in 0..dw {
+            let fx = ((x as f64 + 0.5) * sx - 0.5).clamp(0.0, sw as f64 - 1.0);
+            let x0 = fx.floor() as usize;
+            let x1 = (x0 + 1).min(sw - 1);
+            let tx = (fx - x0 as f64) as f32;
+            for c in 0..4 {
+                let p = |xx: usize, yy: usize| f32::from(src[(yy * sw + xx) * 4 + c]);
+                let top = p(x0, y0) + (p(x1, y0) - p(x0, y0)) * tx;
+                let bottom = p(x0, y1) + (p(x1, y1) - p(x0, y1)) * tx;
+                let v = top + (bottom - top) * ty;
+                dst[(y * dw + x) * 4 + c] = v.round().clamp(0.0, 255.0) as u8;
+            }
+        }
+    }
+    dst
+}
+
 fn render_blurred(
     gpu: &GpuContext,
     text: &TextLayout,
@@ -501,6 +546,13 @@ fn render_blurred(
     scale: f64,
 ) -> Result<GpuImage, RenderError> {
     use bae_gpu::wgpu;
+    // (Floored, so the region `blur_reach` padded from the original is still
+    // enough for every character.)
+    let blurs: Vec<[f32; 2]> = blurs
+        .iter()
+        .map(|b| [blur_bucket(b[0]), blur_bucket(b[1])])
+        .collect();
+    let blurs = blurs.as_slice();
     let scale = if scale.is_finite() && scale > 0.0 {
         scale
     } else {
@@ -521,21 +573,67 @@ fn render_blurred(
     }
     let (w, h) = (width.max(1) as usize, height.max(1) as usize);
     let base = Affine::scale(scale) * Affine::translate((-f64::from(roi.x0), -f64::from(roi.y0)));
-    let raster = |layout: &TextLayout, w: usize, h: usize, transform: Affine| {
+    // One set of resources for every pass: making a new one per blurred
+    // character (vello_cpu lays out glyphs again) was most of the cost.
+    let mut resources = vello_cpu::Resources::new();
+    let mut raster = |layout: &TextLayout, w: usize, h: usize, transform: Affine| {
         let mut ctx = vello_cpu::RenderContext::new(w as u16, h as u16);
         draw_cpu(&mut ctx, layout, transform);
         ctx.flush();
         let mut pixmap = vello_cpu::Pixmap::new(w as u16, h as u16);
-        ctx.render(&mut pixmap, &mut vello_cpu::Resources::new());
+        ctx.render(&mut pixmap, &mut resources);
         pixmap.data_as_u8_slice().to_vec()
     };
-    let sharp = |i: usize| blurs.get(i).is_none_or(|b| *b == [0.0; 2]);
+    let sharp = |i: usize| {
+        blurs.get(i).is_none_or(|b| *b == [0.0; 2])
+            && text.styles.get(i).is_none_or(|s| s.opacity > 1e-4)
+    };
     let mut out = raster(&text.subset(sharp), w, h, base);
     let mut values: Vec<[f32; 2]> = blurs.iter().copied().filter(|b| *b != [0.0; 2]).collect();
     values.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     values.dedup();
+    // One pass per value is one pass per character with a random selector.
+    // More than this many values are grouped, each group drawn at its
+    // smallest value (so no character is blurred further than it asked for,
+    // which would need more room than `blur_reach` padded).
+    const MOST_PASSES: usize = 4;
+    let mapped: Vec<[f32; 2]> = if values.len() > MOST_PASSES {
+        let n = values.len();
+        let mut mapping: Vec<([f32; 2], [f32; 2])> = Vec::with_capacity(n);
+        for group in 0..MOST_PASSES {
+            let lo = group * n / MOST_PASSES;
+            let hi = (group + 1) * n / MOST_PASSES;
+            if lo == hi {
+                continue;
+            }
+            let at = values[lo];
+            mapping.extend((lo..hi).map(|i| (values[i], at)));
+        }
+        blurs
+            .iter()
+            .map(|b| {
+                if *b == [0.0; 2] {
+                    *b
+                } else {
+                    mapping
+                        .iter()
+                        .find(|(from, _)| from == b)
+                        .map_or(*b, |(_, to)| *to)
+                }
+            })
+            .collect()
+    } else {
+        blurs.to_vec()
+    };
+    let blurs = mapped.as_slice();
+    let mut values: Vec<[f32; 2]> = blurs.iter().copied().filter(|b| *b != [0.0; 2]).collect();
+    values.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    values.dedup();
     for value in values {
-        let part = text.subset(|i| blurs.get(i) == Some(&value));
+        let part = text.subset(|i| {
+            blurs.get(i) == Some(&value)
+                && text.styles.get(i).is_none_or(|s| s.opacity > 1e-4)
+        });
         let Some(ink) = part.bounds(true) else {
             continue;
         };
@@ -552,8 +650,33 @@ fn render_blurred(
         if pw == 0 || ph == 0 {
             continue;
         }
-        let mut px = raster(&part, pw, ph, Affine::translate((-x0, -y0)) * base);
-        crate::blur::gaussian(&mut px, pw, ph, sigma);
+        let mut px = {
+            // A large Blur loses detail anyway: raster and blur it smaller,
+            // then scale the result up. This keeps a full-resolution
+            // `vello_cpu` pass per character off the table.
+            let down = ((sigma[0].max(sigma[1]) / 6.0).ceil() as usize).clamp(1, 16);
+            if down > 1 {
+                let (sw, sh) = (
+                    (pw + down - 1) / down,
+                    (ph + down - 1) / down,
+                );
+                let smaller = Affine::scale(1.0 / down as f64)
+                    * Affine::translate((-x0, -y0))
+                    * base;
+                let mut small = raster(&part, sw, sh, smaller);
+                crate::blur::gaussian(
+                    &mut small,
+                    sw,
+                    sh,
+                    [sigma[0] / down as f64, sigma[1] / down as f64],
+                );
+                upsample(&small, sw, sh, pw, ph)
+            } else {
+                let mut px = raster(&part, pw, ph, Affine::translate((-x0, -y0)) * base);
+                crate::blur::gaussian(&mut px, pw, ph, sigma);
+                px
+            }
+        };
         crate::blur::over(&mut out, [w, h], &px, [pw, ph], [x0 as i64, y0 as i64]);
     }
     let texture = bae_gpu::transfer::create_texture_with_data(
