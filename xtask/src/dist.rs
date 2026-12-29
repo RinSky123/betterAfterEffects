@@ -294,6 +294,12 @@ fn package_windows(
         binaries.runner,
         &stage.join(target.exe_name(AEX_RUNNER_BIN)),
     )?;
+    // The GNU build uses the dynamic WebView2 loader. Ship the same DLL
+    // staged beside the executable for the shader baking step.
+    if target.triple.ends_with("-windows-gnu") {
+        let loader = "WebView2Loader.dll";
+        copy_file(&binaries.app.with_file_name(loader), &stage.join(loader))?;
+    }
     for doc in ["LICENSE", "README.md"] {
         copy_file(&ws.workspace_root.join(doc), &stage.join(doc))?;
     }

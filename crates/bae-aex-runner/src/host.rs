@@ -4970,7 +4970,8 @@ unsafe extern "C" fn get_platform_data(
 }
 
 // The C library's own: AE gives plug-ins these through `utils->ansi`.
-#[cfg_attr(windows, link(name = "legacy_stdio_definitions"))]
+// Only MSVC needs the legacy stdio shim; MinGW supplies sprintf through its CRT.
+#[cfg_attr(target_env = "msvc", link(name = "legacy_stdio_definitions"))]
 unsafe extern "C" {
     fn atan(x: f64) -> f64;
     fn atan2(y: f64, x: f64) -> f64;
