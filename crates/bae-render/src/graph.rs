@@ -2444,9 +2444,10 @@ impl Builder<'_, '_> {
 
     /// `layer` alone as it is at each of the shutter's times, each with its part of the
     /// light ([`Self::changes`]).
-    fn exposures(comp: &RenderComp, layer: &RenderLayer) -> Vec<RenderLayer> {
+    fn exposures(comp: &RenderComp, layer: &RenderLayer, max_samples: usize) -> Vec<RenderLayer> {
         let (contents, places) = (&layer.content_samples, &layer.motion_samples);
-        let n = contents.len().max(places.len());
+        let raw_n = contents.len().max(places.len());
+        let n = raw_n.min(max_samples.max(1));
         let camera = comp.view_camera();
         let one = |k: usize| {
             let place = places.get(k * places.len() / n);
@@ -2486,7 +2487,10 @@ impl Builder<'_, '_> {
     /// characters where they are in the composition).
     fn parts_in_the_comp(&mut self, comp: &RenderComp, layer: &RenderLayer) -> Option<RenderComp> {
         let parts: Vec<RenderLayer> = if self.changes(layer) {
-            Self::exposures(comp, layer)
+            // Per-character 3D text splits every shutter exposure into one 3D plane
+            // per character; cap exposures to prevent O(samples * chars) explosion.
+            let max_samples = if self.planes(layer).is_some() { 3 } else { 8 };
+            Self::exposures(comp, layer, max_samples)
         } else {
             let planes = self.planes(layer)?;
             let plain = plain(layer);
@@ -3800,7 +3804,7 @@ impl Builder<'_, '_> {
         }
         if self.changes(layer) {
             let mut ink = IRect::EMPTY;
-            for part in Self::exposures(comp, layer) {
+            for part in Self::exposures(comp, layer, 8) {
                 let one = self.surface_ink(comp, &part, &[], scale, told, masked)?;
                 ink = match (ink.is_empty(), one.is_empty()) {
                     (true, _) => one,

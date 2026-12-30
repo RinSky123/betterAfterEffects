@@ -1760,6 +1760,40 @@ pub const SAPPHIRE_FILM_DAMAGE_ID: &str = "bae.effects/sapphire-film-damage";
 /// The same for Magic Bullet's Looks (MB LookSuite3), where the look is one
 /// BAE draws (see `bae_effects::effects::plugin_native`).
 pub const MAGIC_BULLET_LOOKS_ID: &str = "bae.effects/magic-bullet-looks";
+/// The same for Boris Continuum's Drop Shadow (BCC3Drop Shadow).
+pub const BCC_DROP_SHADOW_ID: &str = "bae.effects/bcc-drop-shadow";
+/// The same for Boris Continuum's Gaussian Blur (BCC3Gaussian Blur).
+pub const BCC_GAUSSIAN_BLUR_ID: &str = "bae.effects/bcc-gaussian-blur";
+/// The same for Boris Continuum's Unsharp Mask (BCC3Unsharp Mask).
+pub const BCC_UNSHARP_MASK_ID: &str = "bae.effects/bcc-unsharp-mask";
+/// The same for Sapphire's Glow (S_Glow).
+pub const SAPPHIRE_GLOW_ID: &str = "bae.effects/sapphire-glow";
+/// The same for Sapphire's Blur (S_Blur).
+pub const SAPPHIRE_BLUR_ID: &str = "bae.effects/sapphire-blur";
+/// The same for Sapphire's Drop Shadow (S_DropShadow).
+pub const SAPPHIRE_DROP_SHADOW_ID: &str = "bae.effects/sapphire-drop-shadow";
+/// The same for Sapphire's Gamma (S_Gamma).
+pub const SAPPHIRE_GAMMA_ID: &str = "bae.effects/sapphire-gamma";
+/// The same for Sapphire's HueSatBright (S_HueSatBright).
+pub const SAPPHIRE_HUE_SAT_BRIGHT_ID: &str = "bae.effects/sapphire-hue-sat-bright";
+/// The same for Sapphire's Shake (S_Shake).
+pub const SAPPHIRE_SHAKE_ID: &str = "bae.effects/sapphire-shake";
+/// The same for Sapphire's BlurDirectional (S_BlurDirectional).
+pub const SAPPHIRE_BLUR_DIRECTIONAL_ID: &str = "bae.effects/sapphire-blur-directional";
+/// The same for Sapphire's WarpChroma (S_WarpChroma).
+pub const SAPPHIRE_WARP_CHROMA_ID: &str = "bae.effects/sapphire-warp-chroma";
+/// The same for Boris Continuum's Brightness-Contrast (BCC3Brightness-Contrast).
+pub const BCC_BRIGHTNESS_CONTRAST_ID: &str = "bae.effects/bcc-brightness-contrast";
+/// The same for Sapphire's Flicker (S_Flicker).
+pub const SAPPHIRE_FLICKER_ID: &str = "bae.effects/sapphire-flicker";
+/// The same for Sapphire's Rays (S_Rays).
+pub const SAPPHIRE_RAYS_ID: &str = "bae.effects/sapphire-rays";
+/// The same for Sapphire's TextureFlux (S_TextureFlux).
+pub const SAPPHIRE_TEXTURE_FLUX_ID: &str = "bae.effects/sapphire-texture-flux";
+/// The same for Sapphire's TexturePlasma (S_TexturePlasma).
+pub const SAPPHIRE_TEXTURE_PLASMA_ID: &str = "bae.effects/sapphire-texture-plasma";
+/// The same for Boris Continuum's Rays (BCC3Rays).
+pub const BCC_RAYS_ID: &str = "bae.effects/bcc-rays";
 
 /// Effect implementations by effect ID (match name).
 #[derive(Default)]

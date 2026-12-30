@@ -750,6 +750,108 @@ pub const REPLACEMENTS: &[Replacement] = &[
         by: bae_render::effect::MAGIC_BULLET_LOOKS_ID,
         setting: "previews.magic_bullet_looks_by_bae",
     },
+    Replacement {
+        name: "BCC Drop Shadow",
+        is: |effect| effect.match_name == "BCC3Drop Shadow",
+        by: bae_render::effect::BCC_DROP_SHADOW_ID,
+        setting: "previews.bcc_drop_shadow_by_bae",
+    },
+    Replacement {
+        name: "BCC Gaussian Blur",
+        is: |effect| effect.match_name == "BCC3Gaussian Blur",
+        by: bae_render::effect::BCC_GAUSSIAN_BLUR_ID,
+        setting: "previews.bcc_gaussian_blur_by_bae",
+    },
+    Replacement {
+        name: "BCC Unsharp Mask",
+        is: |effect| effect.match_name == "BCC3Unsharp Mask",
+        by: bae_render::effect::BCC_UNSHARP_MASK_ID,
+        setting: "previews.bcc_unsharp_mask_by_bae",
+    },
+    Replacement {
+        name: "Sapphire Glow",
+        is: |effect| effect.match_name == "S_Glow",
+        by: bae_render::effect::SAPPHIRE_GLOW_ID,
+        setting: "previews.sapphire_glow_by_bae",
+    },
+    Replacement {
+        name: "Sapphire Blur",
+        is: |effect| effect.match_name == "S_Blur",
+        by: bae_render::effect::SAPPHIRE_BLUR_ID,
+        setting: "previews.sapphire_blur_by_bae",
+    },
+    Replacement {
+        name: "Sapphire Drop Shadow",
+        is: |effect| effect.match_name == "S_DropShadow",
+        by: bae_render::effect::SAPPHIRE_DROP_SHADOW_ID,
+        setting: "previews.sapphire_drop_shadow_by_bae",
+    },
+    Replacement {
+        name: "Sapphire Gamma",
+        is: |effect| effect.match_name == "S_Gamma",
+        by: bae_render::effect::SAPPHIRE_GAMMA_ID,
+        setting: "previews.sapphire_gamma_by_bae",
+    },
+    Replacement {
+        name: "Sapphire HueSatBright",
+        is: |effect| effect.match_name == "S_HueSatBright",
+        by: bae_render::effect::SAPPHIRE_HUE_SAT_BRIGHT_ID,
+        setting: "previews.sapphire_hue_sat_bright_by_bae",
+    },
+    Replacement {
+        name: "Sapphire Shake",
+        is: |effect| effect.match_name == "S_Shake",
+        by: bae_render::effect::SAPPHIRE_SHAKE_ID,
+        setting: "previews.sapphire_shake_by_bae",
+    },
+    Replacement {
+        name: "Sapphire BlurDirectional",
+        is: |effect| effect.match_name == "S_BlurDirectional",
+        by: bae_render::effect::SAPPHIRE_BLUR_DIRECTIONAL_ID,
+        setting: "previews.sapphire_blur_directional_by_bae",
+    },
+    Replacement {
+        name: "Sapphire WarpChroma",
+        is: |effect| effect.match_name == "S_WarpChroma",
+        by: bae_render::effect::SAPPHIRE_WARP_CHROMA_ID,
+        setting: "previews.sapphire_warp_chroma_by_bae",
+    },
+    Replacement {
+        name: "BCC Brightness-Contrast",
+        is: |effect| effect.match_name == "BCC3Brightness-Contrast",
+        by: bae_render::effect::BCC_BRIGHTNESS_CONTRAST_ID,
+        setting: "previews.bcc_brightness_contrast_by_bae",
+    },
+    Replacement {
+        name: "Sapphire Flicker",
+        is: |effect| effect.match_name == "S_Flicker",
+        by: bae_render::effect::SAPPHIRE_FLICKER_ID,
+        setting: "previews.sapphire_flicker_by_bae",
+    },
+    Replacement {
+        name: "Sapphire Rays",
+        is: |effect| effect.match_name == "S_Rays",
+        by: bae_render::effect::SAPPHIRE_RAYS_ID,
+        setting: "previews.sapphire_rays_by_bae",
+    },
+    Replacement {
+        name: "Sapphire TextureFlux",
+        is: |effect| effect.match_name == "S_TextureFlux",
+        by: bae_render::effect::SAPPHIRE_TEXTURE_FLUX_ID,
+        setting: "previews.sapphire_texture_flux_by_bae",
+    },
+    Replacement {
+        name: "Sapphire TexturePlasma",
+        is: |effect| effect.match_name == "S_TexturePlasma",
+        by: bae_render::effect::SAPPHIRE_TEXTURE_PLASMA_ID,
+        setting: "previews.sapphire_texture_plasma_by_bae",
+    },
+    Replacement {
+        name: "BCC Rays",
+        is: |effect| effect.match_name == "BCC3Rays",
+        by: bae_render::effect::BCC_RAYS_ID,
+        setting: "previews.bcc_rays_by_bae",
+    },
 ];
 
 /// One of [`REPLACEMENTS`].

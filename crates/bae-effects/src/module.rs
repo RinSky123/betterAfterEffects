@@ -20,8 +20,13 @@ use bae_app::{AppBuilder, AppModule};
 use bae_model::EffectDef;
 use bae_render::Effect;
 use bae_render::effect::{
-    DEEP_GLOW_ID, FRAME_INTERPOLATOR_ID, LONG_SHADOW_ID, MAGIC_BULLET_LOOKS_ID,
-    SAPPHIRE_FILM_DAMAGE_ID, SAPPHIRE_SHARPEN_ID, registry_id,
+    BCC_BRIGHTNESS_CONTRAST_ID, BCC_DROP_SHADOW_ID, BCC_GAUSSIAN_BLUR_ID, BCC_RAYS_ID,
+    BCC_UNSHARP_MASK_ID, DEEP_GLOW_ID, FRAME_INTERPOLATOR_ID, LONG_SHADOW_ID,
+    MAGIC_BULLET_LOOKS_ID, SAPPHIRE_BLUR_DIRECTIONAL_ID, SAPPHIRE_BLUR_ID,
+    SAPPHIRE_DROP_SHADOW_ID, SAPPHIRE_FILM_DAMAGE_ID, SAPPHIRE_FLICKER_ID, SAPPHIRE_GAMMA_ID,
+    SAPPHIRE_GLOW_ID, SAPPHIRE_HUE_SAT_BRIGHT_ID, SAPPHIRE_RAYS_ID, SAPPHIRE_SHAKE_ID,
+    SAPPHIRE_SHARPEN_ID, SAPPHIRE_TEXTURE_FLUX_ID, SAPPHIRE_TEXTURE_PLASMA_ID,
+    SAPPHIRE_WARP_CHROMA_ID, registry_id,
 };
 
 use crate::catalog::EffectInfo;
@@ -117,6 +122,74 @@ impl AppModule for EffectsModule {
                 (
                     MAGIC_BULLET_LOOKS_ID,
                     crate::effects::plugin_native::magic_bullet_looks(),
+                ),
+                (
+                    BCC_DROP_SHADOW_ID,
+                    crate::effects::plugin_native::bcc_drop_shadow(),
+                ),
+                (
+                    BCC_GAUSSIAN_BLUR_ID,
+                    crate::effects::plugin_native::bcc_gaussian_blur(),
+                ),
+                (
+                    BCC_UNSHARP_MASK_ID,
+                    crate::effects::plugin_native::bcc_unsharp_mask(),
+                ),
+                (
+                    SAPPHIRE_GLOW_ID,
+                    crate::effects::plugin_native::sapphire_glow(),
+                ),
+                (
+                    SAPPHIRE_BLUR_ID,
+                    crate::effects::plugin_native::sapphire_blur(),
+                ),
+                (
+                    SAPPHIRE_DROP_SHADOW_ID,
+                    crate::effects::plugin_native::sapphire_drop_shadow(),
+                ),
+                (
+                    SAPPHIRE_GAMMA_ID,
+                    crate::effects::plugin_native::sapphire_gamma(),
+                ),
+                (
+                    SAPPHIRE_HUE_SAT_BRIGHT_ID,
+                    crate::effects::plugin_native::sapphire_hue_sat_bright(),
+                ),
+                (
+                    SAPPHIRE_SHAKE_ID,
+                    crate::effects::plugin_native::sapphire_shake(),
+                ),
+                (
+                    SAPPHIRE_BLUR_DIRECTIONAL_ID,
+                    crate::effects::plugin_native::sapphire_blur_directional(),
+                ),
+                (
+                    SAPPHIRE_WARP_CHROMA_ID,
+                    crate::effects::plugin_native::sapphire_warp_chroma(),
+                ),
+                (
+                    BCC_BRIGHTNESS_CONTRAST_ID,
+                    crate::effects::plugin_native::bcc_brightness_contrast(),
+                ),
+                (
+                    SAPPHIRE_FLICKER_ID,
+                    crate::effects::plugin_native::sapphire_flicker(),
+                ),
+                (
+                    SAPPHIRE_RAYS_ID,
+                    crate::effects::plugin_native::sapphire_rays(),
+                ),
+                (
+                    SAPPHIRE_TEXTURE_FLUX_ID,
+                    crate::effects::plugin_native::sapphire_texture_flux(),
+                ),
+                (
+                    SAPPHIRE_TEXTURE_PLASMA_ID,
+                    crate::effects::plugin_native::sapphire_texture_plasma(),
+                ),
+                (
+                    BCC_RAYS_ID,
+                    crate::effects::plugin_native::bcc_rays(),
                 ),
             ] {
                 if let Err(e) = tx.register_arc(owner.clone(), id, effect) {
