@@ -78,10 +78,29 @@ pub struct Learned {
 impl Learned {
     /// What the file at `path` holds (nothing yet when there is none).
     pub fn load(path: PathBuf) -> Self {
-        let stored = std::fs::read(&path)
+        let mut stored: Stored = std::fs::read(&path)
             .ok()
             .and_then(|b| bae_model::read_json(&b).ok())
             .unwrap_or_default();
+        // Pre-seed common Boris Continuum (BCC) plug-ins so their first frame
+        // skips the missing-layers / whole-layer probe-and-retry cycle.
+        for name in [
+            "BCC3Drop Shadow",
+            "BCC3Gaussian Blur",
+            "BCC3Fast Lens Blur",
+            "BCC3Glow",
+            "BCC3Directional Blur",
+            "BCC3Radial Blur",
+            "BCC3Swish Pan",
+            "BCC3Lens Blur",
+            "BCC3Rays",
+            "BCC3Glint",
+            "BCC3Light Sweep",
+            "BCC3Chroma Key",
+        ] {
+            stored.asks_layers.insert(name.to_owned());
+            stored.whole_layers.insert(name.to_owned());
+        }
         Learned {
             path,
             stored: Mutex::new(stored),

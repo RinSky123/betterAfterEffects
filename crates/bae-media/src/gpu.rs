@@ -20,7 +20,6 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 
-use bae_gpu::wgpu::util::DeviceExt as _;
 use bae_gpu::{GpuContext, GpuError, transfer, wgpu};
 
 use crate::Orientation;
@@ -1274,11 +1273,14 @@ impl MediaGpu {
             sub_y: sub[1],
         };
         let device = self.ctx.device();
-        let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        let uniform_bytes = bytemuck::bytes_of(&params);
+        let uniform = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("bae.media.yuv.params"),
-            contents: bytemuck::bytes_of(&params),
-            usage: wgpu::BufferUsages::UNIFORM,
+            size: uniform_bytes.len() as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
         });
+        self.ctx.queue().write_buffer(&uniform, 0, uniform_bytes);
         let dst = texture.create_view(&wgpu::TextureViewDescriptor::default());
         let group = |layout, target: Option<&wgpu::TextureView>| {
             let planes = [
@@ -1391,11 +1393,14 @@ impl MediaGpu {
             matte: pass.matte,
         };
         let device = self.ctx.device();
-        let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        let uniform_bytes = bytemuck::bytes_of(&params);
+        let uniform = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("bae.media.convert.params"),
-            contents: bytemuck::bytes_of(&params),
-            usage: wgpu::BufferUsages::UNIFORM,
+            size: uniform_bytes.len() as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
         });
+        self.ctx.queue().write_buffer(&uniform, 0, uniform_bytes);
         let dst_view = dst.create_view(&wgpu::TextureViewDescriptor::default());
         let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("bae.media.convert"),

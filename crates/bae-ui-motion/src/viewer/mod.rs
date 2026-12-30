@@ -2893,6 +2893,8 @@ impl Panel for CompositionViewer {
             }
         }
         if resp.hovered()
+            && ui.ctx().input(|i| i.focused)
+            && !ui.ctx().any_popup_open()
             && let Some(pos) = resp.hover_pos()
         {
             let hover = Hover {

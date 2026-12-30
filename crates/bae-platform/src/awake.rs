@@ -96,8 +96,31 @@ mod system {
         PowerClearRequest, PowerCreateRequest, PowerRequestSystemRequired, PowerSetRequest,
     };
     use windows_sys::Win32::System::Threading::{
-        POWER_REQUEST_CONTEXT_SIMPLE_STRING, REASON_CONTEXT, REASON_CONTEXT_0,
+        GetCurrentProcess, POWER_REQUEST_CONTEXT_SIMPLE_STRING, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+        PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_STATE,
+        ProcessPowerThrottling, REASON_CONTEXT, REASON_CONTEXT_0, SetProcessInformation,
     };
+
+    fn set_power_throttling(disable_eco_qos: bool) {
+        let state = PROCESS_POWER_THROTTLING_STATE {
+            Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+            ControlMask: if disable_eco_qos {
+                PROCESS_POWER_THROTTLING_EXECUTION_SPEED
+            } else {
+                0
+            },
+            StateMask: 0,
+        };
+        // SAFETY: valid struct pointer and size for the current process.
+        unsafe {
+            SetProcessInformation(
+                GetCurrentProcess(),
+                ProcessPowerThrottling,
+                std::ptr::from_ref(&state).cast(),
+                std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+            );
+        }
+    }
 
     #[derive(Debug)]
     pub struct Request(HANDLE);
@@ -109,6 +132,7 @@ mod system {
 
     impl Request {
         pub fn new(reason: &str) -> Option<Self> {
+            set_power_throttling(true);
             let mut text: Vec<u16> = reason.encode_utf16().chain([0]).collect();
             let context = REASON_CONTEXT {
                 Version: 0,
@@ -131,6 +155,7 @@ mod system {
 
     impl Drop for Request {
         fn drop(&mut self) {
+            set_power_throttling(false);
             // SAFETY: this request's own handle, closed once.
             unsafe {
                 PowerClearRequest(self.0, PowerRequestSystemRequired);

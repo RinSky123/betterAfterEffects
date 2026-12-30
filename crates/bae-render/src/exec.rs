@@ -2174,7 +2174,7 @@ impl ExecCtx<'_> {
                 }
                 data.mode[1] |= flags::AREA;
                 let pipe = self.pipelines.area_pipeline(device);
-                Some(pyramids.of(device, pipe, src, data.rect))
+                Some(pyramids.of(device, self.gpu.queue(), pipe, src, data.rect))
             });
             // A plane over 3D models reads their depth in the matte slot.
             let occlusion = op

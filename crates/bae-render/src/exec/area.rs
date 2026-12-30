@@ -1,6 +1,6 @@
 //! Bound the work of area sampling when a textured layer projects to a
 //! handful of pixels. One pyramid of sums serves every shutter placement.
-use bae_gpu::wgpu::{self, util::DeviceExt};
+use bae_gpu::wgpu;
 use glam::DVec2;
 use rustc_hash::FxHashMap;
 
@@ -114,6 +114,7 @@ impl Pyramids {
     pub fn of(
         &mut self,
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
         pipe: &wgpu::ComputePipeline,
         src: &crate::GpuImage,
         rect: [f32; 4],
@@ -131,7 +132,7 @@ impl Pyramids {
         if let Some(made) = self.made.get(&source) {
             return made.clone();
         }
-        let view = self.make(device, pipe, &src.view, [rect, kept]);
+        let view = self.make(device, queue, pipe, &src.view, [rect, kept]);
         self.made.insert(source, view.clone());
         view
     }
@@ -139,6 +140,7 @@ impl Pyramids {
     fn make(
         &mut self,
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
         pipe: &wgpu::ComputePipeline,
         src: &wgpu::TextureView,
         params: [[u32; 4]; 2],
@@ -174,11 +176,14 @@ impl Pyramids {
                 0 => params,
                 _ => [[0; 4]; 2],
             };
-            let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            let param_bytes = bytemuck::bytes_of(&params);
+            let buffer = device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("bae-render.area.rect"),
-                contents: bytemuck::bytes_of(&params),
-                usage: wgpu::BufferUsages::UNIFORM,
+                size: param_bytes.len() as u64,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
             });
+            queue.write_buffer(&buffer, 0, param_bytes);
             let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("bae-render.area"),
                 layout: &layout,
